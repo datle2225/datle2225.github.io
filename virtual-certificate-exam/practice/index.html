@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chọn chứng chỉ — Ôn thi chứng chỉ</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/logo/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/logo/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html"><img src="../assets/logo/logo-2.svg" alt="">Ôn thi chứng chỉ</a>
+      <div class="spacer"></div>
+      <button class="btn btn-ghost" id="btn-github" title="Lấy đề từ repo GitHub private"></button>
+      <button class="btn" id="btn-import"></button>
+      <input type="file" id="file-input" accept=".json,application/json" multiple hidden>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="resume"></div>
+
+    <div class="page-head">
+      <div>
+        <h1>Chọn chứng chỉ để ôn luyện</h1>
+        <p>Giao diện làm bài mô phỏng phòng thi Pearson VUE: tính giờ, đánh dấu (Flag for Review), màn hình Review và báo cáo điểm.</p>
+      </div>
+    </div>
+
+    <div id="alerts"></div>
+
+    <div class="toolbar">
+      <label class="search">
+        <span class="sr-only">Tìm đề</span>
+        <span id="search-icon"></span>
+        <input class="input" id="search" type="search" placeholder="Tìm mã hoặc tên chứng chỉ  ( / )" autocomplete="off">
+      </label>
+      <div class="chips" id="source-filter"></div>
+    </div>
+
+    <div class="exam-grid" id="grid">
+      <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/catalog.js"></script>
+</body>
+</html>

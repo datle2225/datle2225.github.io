@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cài đặt ôn luyện — Ôn thi chứng chỉ</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/logo/favicon-32x32.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html"><img src="../assets/logo/logo-2.svg" alt="">Ôn thi chứng chỉ</a>
+      <nav class="crumbs"><span class="sep">/</span><a href="index.html">Chứng chỉ</a><span class="sep">/</span><span id="crumb-exam">…</span></nav>
+      <div class="spacer"></div>
+      <a class="btn btn-ghost" href="index.html" id="back"></a>
+    </div>
+  </header>
+
+  <main class="container" id="app">
+    <div class="empty" id="loading">Đang tải đề…</div>
+  </main>
+
+  <template id="tpl">
+    <div class="page-head">
+      <div>
+        <h1 id="exam-name"></h1>
+        <p id="exam-sub"></p>
+      </div>
+    </div>
+
+    <div id="resume"></div>
+
+    <div class="setup-layout">
+      <form id="form" autocomplete="off" novalidate>
+        <!-- 1. Chế độ -->
+        <section class="card step">
+          <div class="step-title"><div class="step-num">1</div><div><h2>Chế độ</h2><p>Chọn cách bạn muốn ôn.</p></div></div>
+          <div class="mode-grid" role="radiogroup" aria-label="Chế độ">
+            <label class="option-card" data-mode="practice">
+              <input type="radio" name="mode" value="practice">
+              <span class="tick"></span>
+              <div class="icon" style="background:#e7f6ee;color:#138a52" data-icon="book"></div>
+              <div>
+                <h3>Luyện tập</h3>
+                <p>Học kỹ từng câu, không áp lực.</p>
+                <ul><li>Xem đáp án &amp; giải thích bất kỳ lúc nào</li><li>Có thể tự chấm ngay khi chọn xong</li></ul>
+              </div>
+            </label>
+            <label class="option-card" data-mode="exam">
+              <input type="radio" name="mode" value="exam">
+              <span class="tick"></span>
+              <div class="icon" style="background:#eef2ff;color:#2349c8" data-icon="timer"></div>
+              <div>
+                <h3>Thi thử</h3>
+                <p>Mô phỏng phòng thi Pearson VUE.</p>
+                <ul><li>Tính giờ, không xem đáp án</li><li>Review Screen &amp; báo cáo điểm cuối bài</li></ul>
+              </div>
+            </label>
+          </div>
+        </section>
+
+        <!-- 2. Câu hỏi -->
+        <section class="card step">
+          <div class="step-title"><div class="step-num">2</div><div><h2>Câu hỏi</h2><p>Chọn bộ câu hỏi cho lần này.</p></div></div>
+          <div class="segmented" role="tablist" id="sel-tabs">
+            <button type="button" data-sel="random">Ngẫu nhiên</button>
+            <button type="button" data-sel="range">Theo khoảng</button>
+            <button type="button" data-sel="list">Chọn câu</button>
+            <button type="button" data-sel="wrong">Câu đang sai</button>
+            <button type="button" data-sel="unseen">Chưa làm</button>
+          </div>
+
+          <div class="pane" data-pane="random">
+            <div class="range-row">
+              <input type="range" id="rand-range" min="1" step="1" aria-label="Số câu">
+              <input class="input sm" type="number" id="rand-count" min="1" aria-label="Số câu">
+            </div>
+            <div class="chips" style="margin-top:12px" id="rand-chips"></div>
+            <p class="pane-help">Lấy ngẫu nhiên từ toàn bộ đề (hoặc từ các chủ đề đã lọc bên dưới).</p>
+          </div>
+
+          <div class="pane" data-pane="range">
+            <div class="inline-fields">
+              Từ câu <input class="input sm" type="number" id="range-from" min="1">
+              đến câu <input class="input sm" type="number" id="range-to" min="1">
+            </div>
+            <p class="pane-help">Đánh số theo thứ tự trong file đề (1 = câu đầu tiên).</p>
+          </div>
+
+          <div class="pane" data-pane="list">
+            <input class="input" id="list-input" placeholder="vd: 1, 5, 12-20, 33">
+            <p class="pane-help">Ngăn cách bằng dấu phẩy, dùng gạch ngang cho khoảng.</p>
+          </div>
+
+          <div class="pane" data-pane="wrong">
+            <p id="wrong-info"></p>
+          </div>
+
+          <div class="pane" data-pane="unseen">
+            <p id="unseen-info"></p>
+            <div class="sub-row">Giới hạn <input class="input sm" type="number" id="unseen-limit" min="1"> câu</div>
+          </div>
+
+          <div id="tags-block" class="hidden" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border)">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+              <b style="font-size:14px">Lọc theo chủ đề</b>
+              <button type="button" class="btn btn-ghost" id="tags-clear" style="padding:4px 10px">Bỏ lọc</button>
+            </div>
+            <div class="chips" id="tags"></div>
+          </div>
+        </section>
+
+        <!-- 3. Tuỳ chọn -->
+        <section class="card step">
+          <div class="step-title"><div class="step-num">3</div><div><h2>Thời gian &amp; tuỳ chọn</h2><p>Tinh chỉnh trải nghiệm làm bài.</p></div></div>
+
+          <div class="toggle-row">
+            <div class="txt"><b>Tính giờ</b><span>Hết giờ sẽ tự nộp bài như thi thật.</span></div>
+            <label class="switch"><input type="checkbox" id="timer-on"><span class="slider"></span></label>
+          </div>
+          <div class="sub-row" id="timer-sub">
+            <input class="input sm" type="number" id="timer-min" min="1" max="600"> phút
+            <span class="chips" id="timer-chips"></span>
+          </div>
+
+          <div class="toggle-row">
+            <div class="txt"><b>Đảo thứ tự câu hỏi</b><span>Trộn ngẫu nhiên thứ tự các câu.</span></div>
+            <label class="switch"><input type="checkbox" id="shuffle-q"><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div class="txt"><b>Đảo thứ tự đáp án</b><span>Tránh học thuộc vị trí A/B/C/D.</span></div>
+            <label class="switch"><input type="checkbox" id="shuffle-a"><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row" id="instant-row">
+            <div class="txt"><b>Chấm ngay khi chọn đủ đáp án</b><span>Chỉ ở chế độ Luyện tập: hiện đúng/sai và giải thích ngay.</span></div>
+            <label class="switch"><input type="checkbox" id="instant"><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div class="txt"><b>Điểm đạt</b><span>Thang điểm 1000 như báo cáo điểm Pearson VUE.</span></div>
+            <div class="inline-fields"><input class="input sm" type="number" id="pass" min="100" max="1000" step="10"> / 1000</div>
+          </div>
+        </section>
+      </form>
+
+      <aside>
+        <div class="card summary">
+          <h2>Tóm tắt</h2>
+          <div class="exam-name" id="sum-exam"></div>
+          <div class="summary-big"><b id="sum-count">0</b><span class="muted">câu hỏi</span></div>
+          <dl>
+            <dt>Chế độ</dt><dd id="sum-mode"></dd>
+            <dt>Thời gian</dt><dd id="sum-time"></dd>
+            <dt>Câu nhiều đáp án</dt><dd id="sum-multi"></dd>
+            <dt>Điểm đạt</dt><dd id="sum-pass"></dd>
+          </dl>
+          <div class="warn" id="sum-warn"></div>
+          <button class="btn btn-primary btn-lg btn-block" id="start" type="button"></button>
+          <div class="kbd-hint">Trong bài thi: <kbd>Alt</kbd>+<kbd>N</kbd> câu sau · <kbd>Alt</kbd>+<kbd>P</kbd> câu trước · <kbd>Alt</kbd>+<kbd>F</kbd> flag · <kbd>A</kbd>–<kbd>F</kbd> chọn đáp án</div>
+        </div>
+
+        <div class="card card-pad" style="margin-top:18px" id="history-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <h2 style="font-size:16px">Lịch sử làm bài</h2>
+            <button class="btn btn-ghost" id="history-clear" style="padding:4px 10px">Xoá</button>
+          </div>
+          <ul class="history-list" id="history"></ul>
+        </div>
+      </aside>
+    </div>
+  </template>
+
+  <script src="config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/setup.js"></script>
+</body>
+</html>
