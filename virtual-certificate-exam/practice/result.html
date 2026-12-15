@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Score Report</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/logo/favicon-32x32.png">
+  <link rel="stylesheet" href="css/vue.css">
+</head>
+<body>
+  <div class="pv-app">
+    <header class="pv-titlebar">
+      <div class="pv-title" id="pv-title">Score Report</div>
+      <div class="pv-status">
+        <div id="pv-date"></div>
+      </div>
+    </header>
+    <div class="pv-toolbar">
+      <span class="pv-mode-tag" id="pv-mode">Score Report</span>
+      <span class="pv-zoom" title="Text size">
+        <button class="pv-tool-btn" type="button" data-zoom="-1" aria-label="Smaller text">A−</button>
+        <button class="pv-tool-btn" type="button" data-zoom="1" aria-label="Larger text">A+</button>
+      </span>
+      <span class="spacer"></span>
+      <button class="pv-tool-btn" type="button" id="pv-print">In báo cáo</button>
+    </div>
+    <main class="pv-main">
+      <div class="pv-content" id="pv-content"><div class="pv-loading">Loading…</div></div>
+    </main>
+    <nav class="pv-navbar">
+      <div class="pv-nav-group" id="pv-nav-left"></div>
+      <div class="pv-nav-group" id="pv-nav-right"></div>
+    </nav>
+  </div>
+  <script src="config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/vue-ui.js"></script>
+  <script src="js/result.js"></script>
+</body>
+</html>
