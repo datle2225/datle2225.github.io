@@ -11,6 +11,15 @@
 
   $('#search-icon').outerHTML = UI.icon('search');
   $('#btn-github').innerHTML = UI.icon('github') + '<span>GitHub</span>';
+  $('#btn-refresh').innerHTML = UI.icon('refresh') + '<span>Làm mới</span>';
+  $('#btn-refresh').onclick = async () => {
+    const b = $('#btn-refresh');
+    b.disabled = true;
+    await VCE.clearGithubCache();
+    await load();
+    b.disabled = false;
+    UI.toast('Đã tải lại danh sách đề mới nhất.');
+  };
   $('#btn-import').innerHTML = UI.icon('upload') + '<span>Nhập file JSON</span>';
 
   // ---------- Resume banner ----------
