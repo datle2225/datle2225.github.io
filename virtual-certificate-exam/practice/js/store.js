@@ -194,7 +194,7 @@
     },
     async list(cfg) {
       const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(cfg.branch)}`;
-      const res = await fetch(url, { headers: github.headers(cfg) });
+      const res = await fetch(url, { headers: github.headers(cfg), cache: 'no-cache' });
       if (res.status === 401) throw new Error('Token GitHub không hợp lệ hoặc đã hết hạn.');
       if (res.status === 404) throw new Error(`Không thấy ${cfg.owner}/${cfg.repo}@${cfg.branch}/${cfg.path} — repo private cần token có quyền đọc (Contents: Read-only).`);
       if (!res.ok) throw new Error(`GitHub trả về ${res.status} — kiểm tra owner/repo/branch/token.`);
@@ -203,18 +203,49 @@
     },
     async fetchFile(cfg, path) {
       const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(cfg.branch)}`;
-      const res = await fetch(url, { headers: github.headers(cfg, true) });
+      const res = await fetch(url, { headers: github.headers(cfg, true), cache: 'no-cache' });
       if (!res.ok) throw new Error(`Không tải được ${path} (HTTP ${res.status}).`);
       return JSON.parse(await res.text());
     },
   };
+
+  // ---------- GitHub cache ----------
+  // Đề tải từ GitHub được cache trong IndexedDB kèm `sha` (mã phiên bản file của GitHub).
+  // Mỗi lần mở trang, danh sách file được lấy lại 1 lần; file nào đổi sha thì tải lại.
+  const ghId = (cfg, path) => `gh:${cfg.owner}/${cfg.repo}@${cfg.branch}:${path}`;
+  const ghPath = id => id.slice(id.indexOf(':', 3) + 1);
+  let ghListPromise = null;
+  function ghList(cfg, force) {
+    if (force || !ghListPromise) {
+      ghListPromise = github.list(cfg);
+      ghListPromise.catch(() => { ghListPromise = null; });
+    }
+    return ghListPromise;
+  }
+
+  async function fetchGithubExam(cfg, id, path, sha) {
+    const raw = await github.fetchFile(cfg, path);
+    await cache.put({ id, source: 'github', raw, sha: sha || null, savedAt: Date.now() });
+    const meta = LS.get(KEYS.meta, {});
+    meta[id] = summarize(raw, id, { source: 'github', file: path, sha: sha || null });
+    LS.set(KEYS.meta, meta);
+    delete memo[id];
+    return raw;
+  }
+
+  async function clearGithubCache() {
+    const all = await cache.all();
+    await Promise.all(all.filter(r => r.source === 'github').map(r => cache.del(r.id)));
+    LS.del(KEYS.meta);
+    ghListPromise = null;
+    Object.keys(memo).forEach(k => { if (k.startsWith('gh:')) delete memo[k]; });
+  }
 
   // ---------- Catalog ----------
   // Trả về { exams: [...], errors: [...] }
   async function listExams() {
     const exams = [];
     const errors = [];
-    const meta = LS.get(KEYS.meta, {});
 
     // 1) local manifest (tắt khi CONFIG.localManifest = null, vd bản deploy GitHub Pages)
     if (CONFIG.localManifest) try {
@@ -228,13 +259,20 @@
         : 'Không đọc được data/exams.json (' + e.message + ').' });
     }
 
-    // 2) GitHub
+    // 2) GitHub — tải lại những file mới hoặc đã thay đổi (sha khác) để số câu luôn đúng
     const cfg = github.config();
     if (cfg && cfg.owner && cfg.repo) {
       try {
-        const files = await github.list(cfg);
+        const files = await ghList(cfg, true);
+        const old = LS.get(KEYS.meta, {});
+        await Promise.all(files.map(f => {
+          const id = ghId(cfg, f.path);
+          if (old[id] && old[id].sha && old[id].sha === f.sha) return null;
+          return fetchGithubExam(cfg, id, f.path, f.sha).catch(e => errors.push({ source: 'github', message: `${f.name}: ${e.message}` }));
+        }));
+        const meta = LS.get(KEYS.meta, {});
         files.forEach(f => {
-          const id = `gh:${cfg.owner}/${cfg.repo}@${cfg.branch}:${f.path}`;
+          const id = ghId(cfg, f.path);
           exams.push(Object.assign({
             id, source: 'github', file: f.path,
             exam_code: f.name.replace(/\.json$/i, ''), exam_name: f.name, count: null, tags: [],
@@ -275,22 +313,26 @@
       const data = await res.json();
       const entry = (data.exams || []).find(e => e.id === id);
       if (!entry) throw new Error('Không tìm thấy đề ' + id);
-      const r = await fetch(entry.file);
+      const r = await fetch(entry.file, { cache: 'no-cache' });
       if (!r.ok) throw new Error('Không tải được ' + entry.file);
       raw = await r.json();
       if (entry.pass_score && !raw.pass_score) raw.pass_score = entry.pass_score;
     } else if (id.startsWith('gh:')) {
+      const path = ghPath(id);
       const rec = await cache.get(id);
-      if (rec && rec.raw) raw = rec.raw;
+      const cfg = github.config();
+      let latest = null, listed = false;
+      if (cfg) {
+        try {
+          const f = (await ghList(cfg)).find(x => x.path === path);
+          listed = true;
+          latest = f ? f.sha : null;
+        } catch (e) { /* offline / token hết hạn: dùng bản cache nếu có */ }
+      }
+      if (rec && rec.raw && (!listed || (latest && rec.sha === latest))) raw = rec.raw;
       else {
-        const cfg = github.config();
         if (!cfg) throw new Error('Chưa cấu hình GitHub.');
-        const path = id.slice(id.indexOf(':', 3) + 1);
-        raw = await github.fetchFile(cfg, path);
-        await cache.put({ id, source: 'github', raw, savedAt: Date.now() });
-        const meta = LS.get(KEYS.meta, {});
-        meta[id] = summarize(raw, id, { source: 'github', file: path });
-        LS.set(KEYS.meta, meta);
+        raw = await fetchGithubExam(cfg, id, path, latest);
       }
     } else if (id.startsWith('file:')) {
       const rec = await cache.get(id);
@@ -301,12 +343,6 @@
     }
     memo[id] = normalizeExam(raw, id);
     return memo[id];
-  }
-
-  async function refreshGithubExam(id) {
-    await cache.del(id);
-    delete memo[id];
-    return loadExam(id);
   }
 
   // ---------- Session (bài đang làm) ----------
@@ -392,7 +428,7 @@
 
   global.VCE = {
     CONFIG, LS, KEYS, cache, esc, nl2br, shuffle, fmtTime, fmtDuration, fmtDate, parseNumberList, param,
-    normalizeExam, listExams, importFile, removeImported, loadExam, refreshGithubExam,
+    normalizeExam, listExams, importFile, removeImported, loadExam, clearGithubCache,
     github, session, history, grade, isCorrect,
   };
 })(window);

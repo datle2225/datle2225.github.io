@@ -57,7 +57,9 @@ Dùng chung định dạng JSON với thư mục `exams/` ở root:
    ```bash
    node practice/tools/build-manifest.mjs
    ```
+   Workflow `update-exam-manifest.yml` tự chạy lệnh này khi `exams/` thay đổi trên `main`.
 2. **GitHub**: giống app gốc (USERNAME + TOKEN) — bấm nút *GitHub*, nhập owner/repo/branch/thư mục và token (fine-grained, quyền *Contents: Read-only*). Token chỉ lưu tới khi đóng tab, trừ khi bạn tick "Ghi nhớ". Đề tải về được cache trong IndexedDB.
+   Mỗi lần mở trang chọn chứng chỉ, app so `sha` của từng file với bản đã cache: file nào thay đổi (vd vừa thêm câu hỏi) sẽ được tải lại tự động. Nút **Làm mới** xoá cache GitHub và tải lại toàn bộ.
 3. **Nhập file JSON**: kéo thả hoặc chọn file; đề được lưu trong IndexedDB của trình duyệt.
 
 ## Lưu trữ trên trình duyệt
